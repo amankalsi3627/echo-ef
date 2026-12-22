@@ -1,0 +1,13 @@
+# CPU build of PyTorch, small enough for Streamlit Cloud. For a GPU, remove the next line.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.4
+torchvision>=0.19
+opencv-python-headless
+numpy
+pandas
+scikit-learn
+matplotlib
+streamlit
+imageio
+imageio-ffmpeg
+pytest

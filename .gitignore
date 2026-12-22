@@ -1,0 +1,10 @@
+data/
+runs/
+results/predictions_*.csv
+results/worst_cases.csv
+__pycache__/
+.pytest_cache/
+*.pt
+!demo/*.pt
+*.avi
+*.zip

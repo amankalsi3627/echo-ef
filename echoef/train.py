@@ -5,6 +5,7 @@
 import argparse
 import csv
 import json
+import math
 import time
 from pathlib import Path
 
@@ -22,6 +23,8 @@ def parse():
     p.add_argument("--model", default="video", choices=["video", "frame", "tiny-video", "tiny-frame"])
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch", type=int, default=16)
+    p.add_argument("--accumulate", type=int, default=1,
+                   help="add up gradients over N batches, for GPUs with little memory")
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--length", type=int, default=32, help="frames per clip")
     p.add_argument("--period", type=int, default=2, help="keep every Nth frame")
@@ -34,11 +37,11 @@ def parse():
 
 
 @torch.no_grad()
-def validate(model, loader, device):
+def validate(model, loader, device, amp):
     model.eval()
     errors = []
     for x, y in loader:
-        with torch.autocast(device, enabled=device == "cuda"):
+        with torch.autocast(device, enabled=amp):
             mean, _ = model(x.to(device))
         errors.append((mean.cpu() - y).abs())
     return torch.cat(errors).mean().item()
@@ -48,7 +51,13 @@ def main():
     args = parse()
     torch.manual_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    if device == "cpu" and not args.model.startswith("tiny"):
+    amp = False
+    if device == "cuda":
+        # GTX 16-series cards produce NaNs in half precision, so they use full precision.
+        amp = "GTX 16" not in torch.cuda.get_device_name()
+        # Fail when the card is full. Windows would otherwise spill into slow system memory.
+        torch.cuda.set_per_process_memory_fraction(0.95)
+    elif not args.model.startswith("tiny"):
         print("Warning: no GPU found. This will be very slow.")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -66,13 +75,13 @@ def main():
 
     model = build(args.model, not args.no_pretrained and state is None).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-2)
-    steps = args.epochs * len(train_loader)
+    steps = args.epochs * math.ceil(len(train_loader) / args.accumulate)
     schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, args.lr, steps, pct_start=0.15)
-    scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
+    scaler = torch.amp.GradScaler(device, enabled=amp)
     first, best = 0, float("inf")
     if state:
-        if state["epochs"] != args.epochs or state["name"] != args.model:
-            raise SystemExit("--resume needs the same --model and --epochs as the first run")
+        if (state["epochs"], state["name"], state["steps"]) != (args.epochs, args.model, steps):
+            raise SystemExit("--resume needs the same settings as the first run")
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         schedule.load_state_dict(state["schedule"])
@@ -87,22 +96,25 @@ def main():
     for epoch in range(first, args.epochs):
         model.train()
         began, loss_sum, abs_sum, n = time.time(), 0.0, 0.0, 0
-        for x, y in train_loader:
+        for i, (x, y) in enumerate(train_loader):
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
-            with torch.autocast(device, enabled=device == "cuda"):
+            with torch.autocast(device, enabled=amp):
                 mu, logvar = model(x)
             loss = beta_nll(mu, logvar, y)
-            optimizer.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
-            scaler.step(optimizer)
-            scaler.update()
-            schedule.step()
+            if not torch.isfinite(loss):
+                raise SystemExit("The loss is not a finite number. Stopping.")
+            scaler.scale(loss / args.accumulate).backward()
+            if (i + 1) % args.accumulate == 0 or i + 1 == len(train_loader):
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+                scaler.step(optimizer)
+                scaler.update()
+                schedule.step()
+                optimizer.zero_grad(set_to_none=True)
             loss_sum += loss.item() * len(y)
             abs_sum += (mu.detach() - y).abs().sum().item()
             n += len(y)
-        val_mae = validate(model, val_loader, device)
+        val_mae = validate(model, val_loader, device, amp)
         row = [epoch + 1, loss_sum / n, abs_sum / n, val_mae, time.time() - began]
         with open(out / "log.csv", "a", newline="") as f:
             csv.writer(f).writerow([round(v, 4) for v in row])
@@ -113,7 +125,7 @@ def main():
         if val_mae < best:
             best = val_mae
             torch.save(saved, out / "best.pt")
-        torch.save(dict(saved, best=best, epochs=args.epochs, optimizer=optimizer.state_dict(),
+        torch.save(dict(saved, best=best, epochs=args.epochs, steps=steps, optimizer=optimizer.state_dict(),
                         schedule=schedule.state_dict(), scaler=scaler.state_dict()), out / "last.pt")
     print(f"Best val MAE {best:.2f}. Saved to {out / 'best.pt'}")
 

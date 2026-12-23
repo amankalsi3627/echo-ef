@@ -1,0 +1,100 @@
+{
+  "n_test": 2341,
+  "n_test_below_50": 261,
+  "n_pool": 943,
+  "accuracy": {
+    "MAE": {
+      "value": 5.741,
+      "ci95": [
+        5.54,
+        5.965
+      ]
+    },
+    "RMSE": {
+      "value": 7.825,
+      "ci95": [
+        7.411,
+        8.27
+      ]
+    },
+    "R2": {
+      "value": 0.501,
+      "ci95": [
+        0.434,
+        0.561
+      ]
+    },
+    "AUC_EF_below_50": {
+      "value": 0.9,
+      "ci95": [
+        0.87,
+        0.927
+      ]
+    }
+  },
+  "ranges_set_on_adults": {
+    "one width for all": {
+      "coverage_all": 0.824,
+      "coverage_below_50": 0.701,
+      "coverage_50_up": 0.84,
+      "width": 21.216
+    },
+    "width by true EF group": {
+      "coverage_all": 0.805,
+      "coverage_below_50": 0.839,
+      "coverage_50_up": 0.801,
+      "width": 21.979
+    }
+  },
+  "ranges_set_on_children": {
+    "one width for all": {
+      "coverage_all": 0.876,
+      "coverage_below_50": 0.77,
+      "coverage_50_up": 0.889,
+      "width": 24.017
+    },
+    "width by true EF group": {
+      "coverage_all": 0.885,
+      "coverage_below_50": 0.904,
+      "coverage_50_up": 0.883,
+      "width": 27.426
+    }
+  },
+  "by_number_of_children": [
+    {
+      "videos": 25,
+      "coverage": 0.908,
+      "low": 0.777,
+      "high": 0.981,
+      "width": 27.484
+    },
+    {
+      "videos": 50,
+      "coverage": 0.88,
+      "low": 0.794,
+      "high": 0.954,
+      "width": 24.816
+    },
+    {
+      "videos": 100,
+      "coverage": 0.88,
+      "low": 0.819,
+      "high": 0.938,
+      "width": 24.509
+    },
+    {
+      "videos": 200,
+      "coverage": 0.877,
+      "low": 0.832,
+      "high": 0.923,
+      "width": 24.211
+    },
+    {
+      "videos": 400,
+      "coverage": 0.876,
+      "low": 0.853,
+      "high": 0.902,
+      "width": 24.113
+    }
+  ]
+}

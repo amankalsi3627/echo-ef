@@ -1,0 +1,26 @@
+{
+  "one width for all": {
+    "coverage_all": 0.883,
+    "coverage_below_50": 0.768,
+    "coverage_50_up": 0.915,
+    "width_all": 16.123,
+    "width_below_50": 18.872,
+    "width_50_up": 15.333
+  },
+  "width by predicted EF": {
+    "coverage_all": 0.875,
+    "coverage_below_50": 0.814,
+    "coverage_50_up": 0.893,
+    "width_all": 15.888,
+    "width_below_50": 21.635,
+    "width_50_up": 14.237
+  },
+  "width by true EF group": {
+    "coverage_all": 0.878,
+    "coverage_below_50": 0.867,
+    "coverage_50_up": 0.881,
+    "width_all": 16.597,
+    "width_below_50": 21.984,
+    "width_50_up": 15.049
+  }
+}

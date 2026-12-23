@@ -1,0 +1,24 @@
+[
+  {
+    "cutoff": 50.0,
+    "caught": 212,
+    "missed": 73,
+    "false_alarm": 45,
+    "clear": 947,
+    "sensitivity": 0.744,
+    "specificity": 0.955,
+    "precision": 0.825,
+    "accuracy": 0.908
+  },
+  {
+    "cutoff": 53.9,
+    "caught": 250,
+    "missed": 35,
+    "false_alarm": 105,
+    "clear": 887,
+    "sensitivity": 0.877,
+    "specificity": 0.894,
+    "precision": 0.704,
+    "accuracy": 0.89
+  }
+]

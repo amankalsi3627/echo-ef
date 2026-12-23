@@ -19,13 +19,46 @@ same frames one at a time?
 
 ## Results on EchoNet-Dynamic
 
-*Not run yet. Fill this in from `results/metrics.json`.*
+Official test split, 1,277 videos, scored once.
 
 | Model | MAE (95% CI) | RMSE | R² | AUC, EF < 50% | 90% interval coverage |
 |---|---|---|---|---|---|
-| Frame baseline | | | | | |
-| Video model | | | | | |
-| Ouyang et al., 2020 | 4.1 | | | | |
+| Frame baseline | 5.91 (5.59-6.24) | 8.43 | 0.52 | 0.885 | 89.0% |
+| **Video model** | **4.07 (3.89-4.27)** | **5.38** | **0.81** | **0.963** | 88.3% |
+| Ouyang et al., 2020 (published) | 4.1 | | | | |
+
+**Motion matters.** Seeing the frames as a video cuts the error by 1.83 EF points, or 31% (95% CI
+1.55-2.12, paired on the same patients). The two networks also differ in design and pretraining, so not
+all of the gap is due to motion.
+
+**Accuracy is in line with the published model, not better.** The difference is well inside the
+confidence interval.
+
+**Uncertainty is useful.** Sending the least certain 20% of scans to a doctor lowers the error on the
+rest from 4.07 to 3.69.
+
+![Error as uncertain scans are referred](results/referral.png)
+
+### Where it fails
+
+| Measured EF | Videos | MAE | Bias | 90% interval coverage |
+|---|---|---|---|---|
+| Below 50% | 285 | 6.07 | +4.2 | **76.8%** |
+| 50% and above | 992 | 3.50 | -0.7 | 91.5% |
+
+The intervals look right on average but are too narrow for weak hearts, the patients who matter most.
+The model also rates those hearts as healthier than they are. A likely cause is that low EF is less
+common in the training data. Overall coverage alone would have hidden this. Calibrating separately by
+predicted EF is the next step.
+
+![Error by ejection fraction](results/error_by_ef.png)
+
+### Training details
+
+Trained on a laptop GTX 1650 (4 GB) with 16 frames per clip, taking every 4th frame. Both models were
+set to 20 epochs. The video model was stopped after 16, because validation error had levelled off. The
+frame baseline ran all 20. The epoch with the lowest validation error was kept: 15 for the video model
+and 12 for the baseline.
 
 ## Method
 
@@ -56,10 +89,12 @@ python -m echoef.evaluate --data data/synthetic --runs video=runs/video/best.pt 
 streamlit run app.py
 ```
 
-**On the real data (GPU needed):** request [EchoNet-Dynamic](https://echonet.github.io/dynamic) and unzip
-it so that `FileList.csv`, `VolumeTracings.csv` and `Videos/` sit in one folder. Then use
-`notebooks/train_colab.ipynb`, or the same commands with `--model video` and `--model frame`, dropping
-`--epochs` and `--lr`. If the GPU runs out of memory, add `--batch 8`. Add `--resume` after a disconnect.
+**On the real data (GPU needed):** request access to [EchoNet-Dynamic](https://echonet.github.io/dynamic), then
+use one of these.
+
+- **Your own computer:** `python run_local.py setup`, then `data`, `check`, `train` and `evaluate`.
+  The check step finds a batch size that fits your graphics card.
+- **Google Colab:** open `notebooks/train_colab.ipynb`.
 
 ## Demo app
 
@@ -72,8 +107,8 @@ uses them and accepts echo videos.
 
 - One hospital, one view (apical four-chamber). Other scanners and hospitals are untested.
 - The reference EF is itself a human measurement, with its own error.
-- The 90% coverage holds on average for similar patients, not for every subgroup. See
-  `results/error_groups.csv`.
+- The 90% coverage holds on average for similar patients, not for every subgroup. It does not hold for low EF;
+  see above.
 - The dataset licence bars redistribution and commercial use. This repo contains no patient data or
   weights trained on it.
 

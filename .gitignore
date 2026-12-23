@@ -8,3 +8,4 @@ __pycache__/
 !demo/*.pt
 *.avi
 *.zip
+results/children/predictions.csv

@@ -32,7 +32,7 @@ Official test split, 1,277 videos, scored once.
 all of the gap is due to motion.
 
 **Accuracy is in line with the published model, not better.** The difference is well inside the
-confidence interval.
+confidence interval. It is not state of the art: newer work reports lower errors.
 
 **Uncertainty is useful.** Sending the least certain 20% of scans to a doctor lowers the error on the
 rest from 4.07 to 3.69.
@@ -48,10 +48,62 @@ rest from 4.07 to 3.69.
 
 The intervals look right on average but are too narrow for weak hearts, the patients who matter most.
 The model also rates those hearts as healthier than they are. A likely cause is that low EF is less
-common in the training data. Overall coverage alone would have hidden this. Calibrating separately by
-predicted EF is the next step.
+common in the training data. Overall coverage alone would have hidden this.
 
 ![Error by ejection fraction](results/error_by_ef.png)
+
+### Fixing the ranges for weak hearts
+
+Weak and normal hearts now get their own interval width, set on the calibration videos of each group
+(label-conditional conformal prediction). The model is not retrained.
+
+| Interval width | Coverage, EF < 50% | Coverage, EF ≥ 50% | Average width |
+|---|---|---|---|
+| One for all | 76.8% | 91.5% | 16.1 |
+| By predicted EF | 81.4% | 89.3% | 15.9 |
+| **By true EF group** | **86.7%** | 88.1% | 16.6 |
+
+Grouping by predicted EF helps less, because many weak hearts are predicted as normal and end up in the
+wrong group. For weak hearts, the average width rises from 18.9 to 22.0 points. The weakness was found on
+these same test videos, so this is a follow-up analysis. The children's test below is the independent check.
+
+### Spotting reduced EF
+
+![Confusion matrices at two cut-offs](results/confusion.png)
+
+At the usual cut-off, accuracy is 90.8% but the model misses 26% of weak hearts. A more cautious cut-off,
+chosen on the calibration videos, halves the misses from 73 to 35 and adds 60 false alarms. F1 is 0.78 at
+both, so it does not show that difference.
+
+## Does it work on children?
+
+The adult model was tested on EchoNet-Pediatric without retraining. Folds 0-2 (943 videos) could be used
+to reset the intervals, and folds 3-9 (2,341 videos) were only for testing. This split was fixed before
+seeing any result.
+
+| | Adults | Children |
+|---|---|---|
+| MAE | 4.07 | **5.74** (5.54-5.97) |
+| MAE, EF < 50% | 6.07 | **10.59** |
+| AUC, EF < 50% | 0.963 | 0.900 |
+| 90% interval coverage | 88.3% | **82.4%** |
+
+It should not be used on children as it is. Error is highest for ages 0-1, at 7.64. For context, a model
+trained on children reports an MAE of 3.66 (Reddy et al., 2023), on its own split and with more than one view.
+
+| Intervals on children | Coverage, EF < 50% | Coverage, EF ≥ 50% | Average width |
+|---|---|---|---|
+| One width, set on adults | 70.1% | 84.0% | 21.2 |
+| By EF group, set on adults | 83.9% | 80.1% | 22.0 |
+| **By EF group, set on children** | **90.4%** | 88.3% | 27.4 |
+
+The group-wise method helps weak hearts here too, on data that played no part in finding the problem.
+The price is wide ranges.
+
+![Coverage by number of children's videos used](results/children/recalibration.png)
+
+With 25 videos, coverage is right on average but swings between 78% and 98% depending on which videos are
+picked. With 400, it stays between 85% and 90%.
 
 ### Training details
 
@@ -96,6 +148,15 @@ use one of these.
   The check step finds a batch size that fits your graphics card.
 - **Google Colab:** open `notebooks/train_colab.ipynb`.
 
+**Follow-up analyses,** after `evaluate`:
+
+```bash
+python -m echoef.recalibrate --data data/EchoNet-Dynamic/EchoNet-Dynamic
+python -m echoef.confusion
+python -m echoef.children download   # needs approved access to EchoNet-Pediatric
+python -m echoef.children test
+```
+
 ## Demo app
 
 `streamlit run app.py` starts in demo mode, using the small models in `demo/`. Those were trained only on
@@ -105,15 +166,17 @@ uses them and accepts echo videos.
 
 ## Limits
 
-- One hospital, one view (apical four-chamber). Other scanners and hospitals are untested.
+- One view (apical four-chamber), and both datasets come from Stanford. Other hospitals are untested.
 - The reference EF is itself a human measurement, with its own error.
-- The 90% coverage holds on average for similar patients, not for every subgroup. It does not hold for low EF;
-  see above.
+- Coverage holds on average for similar patients, not for every subgroup or for new kinds of patients.
 - The dataset licence bars redistribution and commercial use. This repo contains no patient data or
   weights trained on it.
 
 ## References
 
 - Ouyang et al., *Video-based AI for beat-to-beat assessment of cardiac function*, Nature 2020.
+- Reddy et al., *Video-based deep learning for automated assessment of left ventricular ejection fraction in
+  pediatric patients*, JASE 2023.
+- Vovk, *Conditional validity of inductive conformal predictors*, ACML 2012.
 - Tran et al., *A Closer Look at Spatiotemporal Convolutions for Action Recognition*, CVPR 2018.
 - Seitzer et al., *On the Pitfalls of Heteroscedastic Uncertainty Estimation*, ICLR 2022.

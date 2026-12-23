@@ -1,0 +1,83 @@
+{
+  "video": {
+    "n_test": 1277,
+    "MAE": {
+      "value": 4.074,
+      "ci95": [
+        3.892,
+        4.272
+      ]
+    },
+    "RMSE": {
+      "value": 5.384,
+      "ci95": [
+        5.128,
+        5.668
+      ]
+    },
+    "R2": {
+      "value": 0.806,
+      "ci95": [
+        0.78,
+        0.828
+      ]
+    },
+    "AUC_EF_below_50": {
+      "value": 0.963,
+      "ci95": [
+        0.953,
+        0.971
+      ]
+    },
+    "interval": {
+      "target": 0.9,
+      "coverage": 0.883,
+      "mean_half_width": 8.07,
+      "sigma_factor": 1.999
+    }
+  },
+  "frame": {
+    "n_test": 1277,
+    "MAE": {
+      "value": 5.905,
+      "ci95": [
+        5.593,
+        6.24
+      ]
+    },
+    "RMSE": {
+      "value": 8.432,
+      "ci95": [
+        7.921,
+        8.937
+      ]
+    },
+    "R2": {
+      "value": 0.524,
+      "ci95": [
+        0.478,
+        0.568
+      ]
+    },
+    "AUC_EF_below_50": {
+      "value": 0.885,
+      "ci95": [
+        0.86,
+        0.907
+      ]
+    },
+    "interval": {
+      "target": 0.9,
+      "coverage": 0.89,
+      "mean_half_width": 11.94,
+      "sigma_factor": 2.057
+    },
+    "extra_MAE_vs_video": {
+      "value": 1.83,
+      "ci95": [
+        1.553,
+        2.118
+      ]
+    }
+  }
+}

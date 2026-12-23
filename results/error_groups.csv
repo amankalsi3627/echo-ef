@@ -1,0 +1,12 @@
+by,group,n,MAE,bias,coverage
+EF,under 30,83,6.267,4.403,0.771
+EF,30-39,77,6.924,5.343,0.753
+EF,40-49,125,5.416,3.447,0.776
+EF,50-59,448,3.578,0.932,0.931
+EF,60 and over,544,3.437,-2.056,0.903
+Image contrast,low,426,4.286,0.053,0.887
+Image contrast,middle,425,4.006,0.519,0.882
+Image contrast,high,426,3.932,0.62,0.878
+Predicted uncertainty,low,426,3.053,-0.146,0.894
+Predicted uncertainty,middle,425,3.994,0.638,0.868
+Predicted uncertainty,high,426,5.177,0.699,0.885
